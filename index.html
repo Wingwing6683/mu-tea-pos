@@ -1,0 +1,641 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Plus, Minus, ShoppingCart, Trash2, X, CheckCircle, Coffee, 
+  CreditCard, Wallet, Smartphone, LayoutDashboard, 
+  ChevronRight, LogOut, Package, Clock, BarChart3, 
+  AlertCircle, Store, Bike, Receipt, QrCode, Sparkles, Leaf
+} from 'lucide-react';
+
+// --- 全域資料定義 ---
+const BRAND_NAME = "暮茶 MU TEA";
+
+const EMPLOYEES = { 
+  '001': { name: '陳小美', pin: '1234', role: '店長' }, 
+  '002': { name: '王大明', pin: '5678', role: '正職' } 
+};
+
+// 擴充初始庫存數據，對應 30 種飲料所需
+const INITIAL_INVENTORY = {
+  "高山茶葉": 15000, "小農鮮乳": 20000, "黑糖珍珠": 8000, 
+  "熬煮糖漿": 10000, "特調果泥": 5000, "芝士奶蓋": 5000, "特選抹茶": 2000
+};
+
+// 擴充至 30 種飲品
+const MENU_DATA = [
+  {
+    category: "原粹茗茶",
+    items: [
+      { id: 1, name: "極品錫蘭紅", price: 30, desc: "斯里蘭卡手摘", use: { "高山茶葉": 15, "熬煮糖漿": 10 } },
+      { id: 2, name: "茉莉毛尖綠", price: 30, desc: "五窨茉莉薰花", use: { "高山茶葉": 12, "熬煮糖漿": 10 } },
+      { id: 3, name: "金萱青茶", price: 35, desc: "台茶12號天然奶香", use: { "高山茶葉": 14, "熬煮糖漿": 10 } },
+      { id: 4, name: "凍頂烏龍", price: 35, desc: "深烘焙回甘強烈", use: { "高山茶葉": 18, "熬煮糖漿": 10 } },
+      { id: 5, name: "魚池紅玉", price: 45, desc: "台茶18號帶薄荷香", use: { "高山茶葉": 20, "熬煮糖漿": 10 } },
+      { id: 6, name: "白桃烏龍", price: 40, desc: "蜜桃香氣尾韻回甘", use: { "高山茶葉": 15, "熬煮糖漿": 15 } }
+    ]
+  },
+  {
+    category: "厚醇鮮乳",
+    items: [
+      { id: 7, name: "珍珠厚奶茶", price: 65, desc: "招牌黑糖珍珠", use: { "高山茶葉": 10, "小農鮮乳": 200, "黑糖珍珠": 50, "熬煮糖漿": 15 } },
+      { id: 8, name: "鐵觀音拿鐵", price: 60, desc: "炭焙茶感與奶香", use: { "高山茶葉": 15, "小農鮮乳": 250, "熬煮糖漿": 10 } },
+      { id: 9, name: "伯爵鮮奶茶", price: 60, desc: "佛手柑清香", use: { "高山茶葉": 12, "小農鮮乳": 200, "熬煮糖漿": 10 } },
+      { id: 10, name: "小芋圓鮮乳", price: 70, desc: "在地大甲芋頭", use: { "小農鮮乳": 300, "熬煮糖漿": 15 } },
+      { id: 11, name: "黑糖波霸鮮奶", price: 75, desc: "無茶咖啡因首選", use: { "小農鮮乳": 350, "黑糖珍珠": 80 } },
+      { id: 12, name: "皇家絲襪奶茶", price: 65, desc: "港式濃郁風味", use: { "高山茶葉": 25, "小農鮮乳": 150, "熬煮糖漿": 20 } }
+    ]
+  },
+  {
+    category: "鮮果派對",
+    items: [
+      { id: 13, name: "楊枝甘露", price: 85, desc: "芒果紅柚西米露", use: { "特調果泥": 100, "小農鮮乳": 50, "熬煮糖漿": 20 } },
+      { id: 14, name: "芝芝草莓", price: 90, desc: "新鮮草莓搭奶蓋", use: { "特調果泥": 120, "芝士奶蓋": 50, "熬煮糖漿": 25 } },
+      { id: 15, name: "滿杯紅柚綠", price: 70, desc: "整顆果肉飽滿呈現", use: { "高山茶葉": 10, "特調果泥": 80, "熬煮糖漿": 20 } },
+      { id: 16, name: "翡翠香檸綠", price: 55, desc: "屏東九如現榨檸檬", use: { "高山茶葉": 12, "特調果泥": 30, "熬煮糖漿": 25 } },
+      { id: 17, name: "百香雙響炮", price: 60, desc: "百香果加珍珠椰果", use: { "高山茶葉": 10, "特調果泥": 50, "黑糖珍珠": 30, "熬煮糖漿": 20 } },
+      { id: 18, name: "巨峰葡萄冰沙", price: 80, desc: "新鮮葡萄去籽研磨", use: { "特調果泥": 150, "熬煮糖漿": 20 } }
+    ]
+  },
+  {
+    category: "雲朵奶蓋",
+    items: [
+      { id: 19, name: "芝士錫蘭紅", price: 60, desc: "微鹹奶蓋配紅茶", use: { "高山茶葉": 15, "芝士奶蓋": 60, "熬煮糖漿": 10 } },
+      { id: 20, name: "芝士四季春", price: 65, desc: "輕焙青茶與奶霜", use: { "高山茶葉": 15, "芝士奶蓋": 60, "熬煮糖漿": 10 } },
+      { id: 21, name: "芝士芒果冰沙", price: 90, desc: "夏日限定果香", use: { "特調果泥": 100, "芝士奶蓋": 60, "熬煮糖漿": 15 } },
+      { id: 22, name: "芝士蜜桃茶", price: 80, desc: "香甜水蜜桃果肉", use: { "高山茶葉": 10, "特調果泥": 80, "芝士奶蓋": 60, "熬煮糖漿": 15 } },
+      { id: 23, name: "芝士靜岡抹茶", price: 90, desc: "濃厚抹茶與鹹奶霜", use: { "特選抹茶": 20, "小農鮮乳": 100, "芝士奶蓋": 60, "熬煮糖漿": 15 } },
+      { id: 24, name: "芝士法芙娜", price: 85, desc: "頂級可可粉調製", use: { "小農鮮乳": 150, "芝士奶蓋": 60, "熬煮糖漿": 20 } }
+    ]
+  },
+  {
+    category: "職人特調",
+    items: [
+      { id: 25, name: "桂圓紅棗茶", price: 55, desc: "古法熬製溫潤滋補", use: { "特調果泥": 40, "熬煮糖漿": 10 } },
+      { id: 26, name: "薑汁奶茶", price: 60, desc: "冬季限定溫暖首選", use: { "小農鮮乳": 150, "特調果泥": 20, "熬煮糖漿": 15 } },
+      { id: 27, name: "靜岡抹茶拿鐵", price: 75, desc: "日本直送特A級抹茶", use: { "特選抹茶": 25, "小農鮮乳": 200, "熬煮糖漿": 15 } },
+      { id: 28, name: "烤堅果奶茶", price: 65, desc: "獨特榛果香氣", use: { "高山茶葉": 12, "小農鮮乳": 150, "熬煮糖漿": 20 } },
+      { id: 29, name: "冰沙泰泰", price: 70, desc: "道地泰式手標茶", use: { "高山茶葉": 20, "小農鮮乳": 100, "熬煮糖漿": 30 } },
+      { id: 30, name: "燕麥奶焙茶", price: 80, desc: "Oatly燕麥奶調製", use: { "高山茶葉": 15, "熬煮糖漿": 15 } }
+    ]
+  }
+];
+
+const PAYMENTS = [
+  { id: 'cash', name: '現金', icon: <Wallet size={18}/> },
+  { id: 'linepay', name: 'Line Pay', icon: <Smartphone size={18} className="text-green-500"/> },
+  { id: 'jkopay', name: '街口支付', icon: <Smartphone size={18} className="text-red-500"/> },
+  { id: 'credit', name: '信用卡', icon: <CreditCard size={18} className="text-blue-500"/> }
+];
+
+const App = () => {
+  const [isAuth, setIsAuth] = useState(false);
+  const [staff, setStaff] = useState(null);
+  const [view, setView] = useState('ordering'); 
+  const [inventory, setInventory] = useState(INITIAL_INVENTORY);
+  const [attendance, setAttendance] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [deliveryOrders, setDeliveryOrders] = useState([
+    { id: 'UB-101', platform: 'UberEats', items: [{ name: '芝士靜岡抹茶', qty: 2 }], total: 180, time: '14:20' }
+  ]);
+  
+  const [cart, setCart] = useState([]);
+  const [activeCat, setActiveCat] = useState(MENU_DATA[0].category);
+  
+  const [customizingItem, setCustomizingItem] = useState(null);
+  const [customOptions, setCustomOptions] = useState({ size: '大杯', sugar: '半糖', ice: '微冰', toppings: [] });
+  
+  const [isCheckout, setIsCheckout] = useState(false);
+  const [selectedPayment, setSelectedPayment] = useState('cash');
+  const [invoiceType, setInvoiceType] = useState('paper');
+  const [invoiceValue, setInvoiceValue] = useState('');
+
+  const checkStock = (item) => {
+    if (!item.use) return true;
+    return Object.entries(item.use).every(([key, val]) => inventory[key] >= val);
+  };
+
+  const handleClockAction = (type) => {
+    const log = { staffId: staff.id, name: staff.name, time: new Date().toLocaleTimeString(), type: type === 'in' ? '上班簽到' : '下班簽退' };
+    setAttendance([log, ...attendance]);
+    if (type === 'out') { setIsAuth(false); setStaff(null); }
+  };
+
+  const addToCart = () => {
+    if (!customizingItem) return;
+    const toppingPrice = customOptions.toppings.length * 10;
+    const sizePrice = customOptions.size === '大杯' ? 5 : 0;
+    setCart([...cart, { 
+        ...customizingItem, 
+        cartId: Date.now(), 
+        options: { ...customOptions }, 
+        unitPrice: customizingItem.price + toppingPrice + sizePrice, 
+        qty: 1 
+    }]);
+    setCustomizingItem(null);
+    setCustomOptions({ size: '大杯', sugar: '半糖', ice: '微冰', toppings: [] });
+  };
+
+  const subtotal = cart.reduce((sum, item) => sum + (item.unitPrice * item.qty), 0);
+
+  const handleCompleteOrder = () => {
+    const newInventory = { ...inventory };
+    cart.forEach(item => {
+      if (item.use) Object.entries(item.use).forEach(([res, amt]) => { newInventory[res] -= (amt * item.qty); });
+    });
+    setInventory(newInventory);
+    setOrders([{
+      id: `TX-${Date.now().toString().slice(-6)}`,
+      items: [...cart], total: subtotal, payment: selectedPayment,
+      invoice: invoiceType === 'carrier' ? `載具: ${invoiceValue}` : invoiceType === 'taxId' ? `統編: ${invoiceValue}` : '紙本發票',
+      time: new Date().toLocaleTimeString(), type: 'Store'
+    }, ...orders]);
+    
+    setCart([]);
+    setIsCheckout(false);
+    setInvoiceValue('');
+    setInvoiceType('paper');
+  };
+
+  // --- 登入畫面 ---
+  if (!isAuth) {
+    return (
+      <div className="h-screen bg-stone-100 flex items-center justify-center font-sans selection:bg-teal-200">
+        <div className="bg-white p-12 rounded-[2rem] w-full max-w-md shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-stone-200/60">
+          <div className="text-center mb-10">
+            <div className="w-16 h-16 bg-teal-800 rounded-2xl flex items-center justify-center mx-auto mb-5 text-white shadow-lg shadow-teal-900/20">
+              <Sparkles size={28} strokeWidth={1.5}/>
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight text-stone-800">{BRAND_NAME}</h1>
+            <p className="text-xs text-stone-400 mt-2 tracking-widest uppercase">Management System</p>
+          </div>
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            const id = e.target.id.value;
+            const pin = e.target.pin.value;
+            if (EMPLOYEES[id] && EMPLOYEES[id].pin === pin) {
+              setStaff({ id, ...EMPLOYEES[id] }); setIsAuth(true);
+            }
+          }} className="space-y-5">
+            <div>
+               <label className="text-[10px] font-bold text-stone-400 uppercase tracking-widest ml-1 mb-1.5 block">員工編號</label>
+               <input name="id" className="w-full bg-stone-50 border border-stone-200/60 px-5 py-4 rounded-xl font-medium text-stone-700 outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition-all" placeholder="ID (例如 001)" />
+            </div>
+            <div>
+               <label className="text-[10px] font-bold text-stone-400 uppercase tracking-widest ml-1 mb-1.5 block">登入密碼</label>
+               <input name="pin" type="password" className="w-full bg-stone-50 border border-stone-200/60 px-5 py-4 rounded-xl font-medium text-stone-700 outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition-all tracking-widest" placeholder="PIN" />
+            </div>
+            <button className="w-full bg-teal-800 text-white py-4 rounded-xl font-bold tracking-wide hover:bg-teal-900 active:scale-[0.98] transition-all mt-4">進入系統</button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-screen bg-stone-50 text-stone-800 overflow-hidden font-sans selection:bg-teal-100">
+      {/* --- 左側導航 (精緻化) --- */}
+      <nav className="w-20 bg-white border-r border-stone-200/60 flex flex-col items-center py-8 gap-6 z-50 shrink-0">
+        <div className="w-10 h-10 bg-teal-800 rounded-xl flex items-center justify-center text-white mb-4 shadow-md shadow-teal-900/10">
+           <Leaf size={20} strokeWidth={1.5}/>
+        </div>
+        <div className="flex flex-col gap-3 w-full px-3">
+            {[
+              { id: 'ordering', icon: <LayoutDashboard strokeWidth={1.5} size={22}/> },
+              { id: 'delivery', icon: <Bike strokeWidth={1.5} size={22}/>, badge: deliveryOrders.length },
+              { id: 'inventory', icon: <Package strokeWidth={1.5} size={22}/> },
+              { id: 'attendance', icon: <Clock strokeWidth={1.5} size={22}/> },
+              { id: 'analytics', icon: <BarChart3 strokeWidth={1.5} size={22}/> }
+            ].map(item => (
+              <button 
+                key={item.id} onClick={() => setView(item.id)} 
+                className={`relative w-full py-3 flex justify-center rounded-xl transition-all duration-200 ${view === item.id ? 'bg-teal-50 text-teal-800 shadow-[inset_0_0_0_1px_rgba(17,94,89,0.1)]' : 'text-stone-400 hover:text-stone-600 hover:bg-stone-50'}`}
+              >
+                {item.icon}
+                {item.badge > 0 && <span className="absolute top-1 right-2 w-4 h-4 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center ring-2 ring-white">{item.badge}</span>}
+              </button>
+            ))}
+        </div>
+        <button onClick={() => handleClockAction('out')} className="mt-auto p-3 text-stone-300 hover:text-red-500 transition-colors"><LogOut strokeWidth={1.5} size={22}/></button>
+      </nav>
+
+      {/* --- 主工作區 --- */}
+      <main className="flex-1 flex flex-col min-w-0">
+        {/* Header */}
+        <header className="h-[72px] bg-white border-b border-stone-200/60 px-8 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-4">
+             <h2 className="text-lg font-bold tracking-tight text-stone-800">
+               {BRAND_NAME} <span className="text-stone-300 mx-2">|</span> 
+               <span className="text-stone-500 font-medium text-base">
+                 {view === 'ordering' ? '門市點餐' : view === 'inventory' ? '庫存管理' : view === 'attendance' ? '人事考勤' : view === 'analytics' ? '營運數據' : '外送大廳'}
+               </span>
+             </h2>
+          </div>
+          <div className="flex items-center gap-3 bg-stone-50 px-4 py-1.5 rounded-full border border-stone-200/60">
+             <span className="w-2 h-2 bg-teal-500 rounded-full animate-pulse"></span>
+             <span className="text-xs font-semibold text-stone-600 tracking-wide">{staff.name}</span>
+          </div>
+        </header>
+
+        <div className="flex-1 flex overflow-hidden">
+          {view === 'ordering' && (
+            <>
+              {/* --- 第一欄：分類與飲品 (優化卡片設計) --- */}
+              <div className="flex-[1.8] flex flex-col bg-stone-50/30 border-r border-stone-200/60">
+                <div className="px-6 py-5 border-b border-stone-200/60 bg-white/50 flex gap-3 overflow-x-auto scrollbar-hide shrink-0">
+                  {MENU_DATA.map(c => (
+                    <button 
+                      key={c.category} onClick={() => setActiveCat(c.category)} 
+                      className={`px-5 py-2.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition-all duration-200 ${activeCat === c.category ? 'bg-teal-800 text-white shadow-md shadow-teal-900/10' : 'bg-white text-stone-500 border border-stone-200 hover:border-teal-200'}`}
+                    >
+                      {c.category}
+                    </button>
+                  ))}
+                </div>
+                
+                <div className="flex-1 overflow-y-auto p-6 scrollbar-hide">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+                    {MENU_DATA.find(c => c.category === activeCat).items.map(item => {
+                        const hasStock = checkStock(item);
+                        const isSelected = customizingItem?.id === item.id;
+                        return (
+                        <button 
+                            key={item.id} disabled={!hasStock}
+                            onClick={() => {
+                                setCustomizingItem(item);
+                                setCustomOptions({ size: '大杯', sugar: '半糖', ice: '微冰', toppings: [] });
+                            }} 
+                            className={`bg-white p-5 rounded-2xl text-left transition-all duration-200 relative group flex flex-col justify-between min-h-[120px] ${isSelected ? 'ring-2 ring-teal-600 shadow-md bg-teal-50/30' : 'border border-stone-200/80 hover:border-teal-300 hover:shadow-sm'} ${!hasStock && 'opacity-40 grayscale pointer-events-none'}`}
+                        >
+                            {!hasStock && <div className="absolute inset-0 flex items-center justify-center bg-white/50 z-10 font-bold text-red-500 text-sm tracking-widest border border-red-200 m-2 rounded-xl backdrop-blur-[1px]">補貨中</div>}
+                            <div className="w-full">
+                                <div className="flex justify-between items-start mb-1">
+                                    <span className={`font-bold text-base ${isSelected ? 'text-teal-800' : 'text-stone-800'}`}>{item.name}</span>
+                                    <span className="text-sm font-semibold font-mono text-teal-700">${item.price}</span>
+                                </div>
+                                <p className="text-[11px] text-stone-400 font-medium mt-1 leading-relaxed line-clamp-2">{item.desc}</p>
+                            </div>
+                        </button>
+                        );
+                    })}
+                    </div>
+                </div>
+              </div>
+
+              {/* --- 第二欄：直覺式客製化面版 (優化 Toggle 設計) --- */}
+              <div className="flex-[1.4] bg-white flex flex-col border-r border-stone-200/60 shadow-[inset_1px_0_10px_rgba(0,0,0,0.02)]">
+                {customizingItem ? (
+                  <div className="flex-1 flex flex-col h-full animate-in fade-in duration-300">
+                     <div className="px-8 py-6 border-b border-stone-100 flex justify-between items-end shrink-0 bg-white">
+                        <div>
+                            <h3 className="text-2xl font-bold text-stone-800 tracking-tight">{customizingItem.name}</h3>
+                            <p className="text-[10px] font-semibold text-teal-600/80 uppercase tracking-widest mt-1">Options Customization</p>
+                        </div>
+                        <span className="text-3xl font-medium font-mono text-stone-800 tracking-tighter">
+                            ${customizingItem.price + (customOptions.size === '大杯' ? 5 : 0) + (customOptions.toppings.length * 10)}
+                        </span>
+                     </div>
+                     
+                     <div className="flex-1 overflow-y-auto px-8 py-6 space-y-8 scrollbar-hide">
+                        {/* 尺寸 */}
+                        <section>
+                           <label className="text-[10px] font-bold text-stone-400 uppercase tracking-widest mb-3 block">1. 尺寸 (Size)</label>
+                           <div className="flex gap-3 bg-stone-100/50 p-1 rounded-xl border border-stone-200/60">
+                              {['大杯', '中杯'].map(s => (
+                                <button key={s} onClick={() => setCustomOptions({...customOptions, size: s})} 
+                                  className={`flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all ${customOptions.size === s ? 'bg-white text-stone-800 shadow-[0_2px_8px_rgba(0,0,0,0.08)]' : 'text-stone-500 hover:text-stone-700'}`}>
+                                  {s} <span className="text-[10px] font-normal text-stone-400 ml-1">{s === '大杯' ? '(+$5)' : ''}</span>
+                                </button>
+                              ))}
+                           </div>
+                        </section>
+
+                        <div className="grid grid-cols-2 gap-6">
+                           {/* 甜度 */}
+                           <section>
+                              <label className="text-[10px] font-bold text-stone-400 uppercase tracking-widest mb-3 block">2. 甜度 (Sugar)</label>
+                              <div className="flex flex-col gap-2">
+                                 {['全糖', '七分', '半糖', '三分', '微糖', '無糖'].map(s => (
+                                   <button key={s} onClick={() => setCustomOptions({...customOptions, sugar: s})} 
+                                     className={`py-2 px-4 rounded-xl text-xs font-semibold transition-all border ${customOptions.sugar === s ? 'bg-stone-800 border-stone-800 text-white shadow-md' : 'bg-white border-stone-200 text-stone-500 hover:border-stone-300'}`}>
+                                     {s}
+                                   </button>
+                                 ))}
+                              </div>
+                           </section>
+                           {/* 冰塊 */}
+                           <section>
+                              <label className="text-[10px] font-bold text-stone-400 uppercase tracking-widest mb-3 block">3. 冰塊 (Ice)</label>
+                              <div className="flex flex-col gap-2">
+                                 {['正常', '少冰', '微冰', '去冰', '常溫', '熱'].map(i => (
+                                   <button key={i} onClick={() => setCustomOptions({...customOptions, ice: i})} 
+                                     className={`py-2 px-4 rounded-xl text-xs font-semibold transition-all border ${customOptions.ice === i ? 'bg-blue-600 border-blue-600 text-white shadow-md' : 'bg-white border-stone-200 text-stone-500 hover:border-stone-300'}`}>
+                                     {i}
+                                   </button>
+                                 ))}
+                              </div>
+                           </section>
+                        </div>
+
+                        {/* 加料 */}
+                        <section className="pb-4">
+                           <label className="text-[10px] font-bold text-stone-400 uppercase tracking-widest mb-3 block flex justify-between">
+                             <span>4. 加料 (Toppings)</span>
+                             <span className="text-teal-600">+$10 / 項</span>
+                           </label>
+                           <div className="flex flex-wrap gap-2.5">
+                              {['黑糖珍珠', '椰果', '小芋圓', '布丁', '芝士奶蓋', '寒天晶球'].map(t => {
+                                 const active = customOptions.toppings.includes(t);
+                                 return (
+                                   <button key={t} 
+                                      onClick={() => {
+                                         const newT = active ? customOptions.toppings.filter(x => x !== t) : [...customOptions.toppings, t];
+                                         setCustomOptions({...customOptions, toppings: newT});
+                                      }}
+                                      className={`px-4 py-2.5 rounded-xl text-[11px] font-bold transition-all border ${active ? 'bg-teal-50 border-teal-500 text-teal-800 shadow-sm' : 'bg-white border-stone-200 text-stone-500 hover:border-teal-200'}`}
+                                   >
+                                      {t}
+                                   </button>
+                                 );
+                              })}
+                           </div>
+                        </section>
+                     </div>
+
+                     {/* 加入購物車按鈕 */}
+                     <div className="p-6 bg-white border-t border-stone-100 shrink-0">
+                        <button onClick={addToCart} className="w-full bg-teal-800 text-white py-4 rounded-2xl font-bold text-lg hover:bg-teal-900 active:scale-[0.98] transition-all shadow-[0_8px_20px_rgba(17,94,89,0.2)] flex items-center justify-center gap-2">
+                           加入清單 <Plus size={20} strokeWidth={2.5}/>
+                        </button>
+                     </div>
+                  </div>
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center text-stone-300 bg-stone-50/30">
+                     <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center border border-stone-200 mb-4 shadow-sm text-stone-300"><Coffee size={32} strokeWidth={1}/></div>
+                     <p className="font-semibold text-xs tracking-widest uppercase">請選擇飲品以調整設定</p>
+                  </div>
+                )}
+              </div>
+
+              {/* --- 第三欄：購物車 (優化明細顯示) --- */}
+              <aside className="w-[320px] bg-white flex flex-col shrink-0 z-10 shadow-[-10px_0_20px_rgba(0,0,0,0.02)]">
+                 <div className="px-6 py-5 border-b border-stone-100 flex justify-between items-center bg-white shrink-0">
+                   <span className="font-bold text-[13px] text-stone-800 flex items-center gap-2">
+                      <div className="p-1.5 bg-teal-50 text-teal-700 rounded-lg"><ShoppingCart size={14} strokeWidth={2}/></div> 
+                      購物車 ({cart.length})
+                   </span>
+                   <button onClick={() => setCart([])} className="text-[11px] font-semibold text-stone-400 hover:text-red-500 transition-colors">清空</button>
+                 </div>
+                 
+                 <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-stone-50/50 scrollbar-hide">
+                   {cart.map((i, idx) => (
+                     <div key={i.cartId} className="bg-white p-4 rounded-2xl border border-stone-200/60 shadow-sm relative group animate-in slide-in-from-right-2">
+                        <button onClick={() => setCart(cart.filter(x => x.cartId !== i.cartId))} className="absolute top-3 right-3 text-stone-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><X size={14}/></button>
+                        <div className="font-bold text-[13px] text-stone-800 pr-6">{idx + 1}. {i.name}</div>
+                        <div className="flex flex-wrap gap-1 mt-2">
+                           <span className="text-[9px] font-semibold px-1.5 py-0.5 bg-stone-100 text-stone-500 rounded">{i.options.size}</span>
+                           <span className="text-[9px] font-semibold px-1.5 py-0.5 bg-stone-100 text-stone-500 rounded">{i.options.sugar}</span>
+                           <span className="text-[9px] font-semibold px-1.5 py-0.5 bg-stone-100 text-stone-500 rounded">{i.options.ice}</span>
+                           {i.options.toppings.map(t => <span key={t} className="text-[9px] font-semibold px-1.5 py-0.5 border border-stone-200 text-stone-500 rounded bg-white">+{t}</span>)}
+                        </div>
+                        <div className="flex justify-between items-end mt-4 pt-3 border-t border-stone-50">
+                           <div className="flex items-center gap-3 bg-stone-50 rounded-lg p-0.5 border border-stone-100">
+                              <button onClick={() => {
+                                  if(i.qty === 1) setCart(cart.filter(x => x.cartId !== i.cartId));
+                                  else setCart(cart.map(x => x.cartId === i.cartId ? {...x, qty: x.qty - 1} : x));
+                              }} className="w-6 h-6 flex items-center justify-center text-stone-400 hover:text-stone-700"><Minus size={12} strokeWidth={2.5}/></button>
+                              <span className="text-[11px] font-bold w-3 text-center text-stone-700">{i.qty}</span>
+                              <button onClick={() => setCart(cart.map(x => x.cartId === i.cartId ? {...x, qty: x.qty + 1} : x))} className="w-6 h-6 flex items-center justify-center text-stone-400 hover:text-stone-700"><Plus size={12} strokeWidth={2.5}/></button>
+                           </div>
+                           <span className="font-bold font-mono text-[15px] text-teal-700">${i.unitPrice * i.qty}</span>
+                        </div>
+                     </div>
+                   ))}
+                   {cart.length === 0 && <div className="text-center text-stone-300 font-semibold text-xs mt-10 tracking-widest">購物車是空的</div>}
+                 </div>
+                 
+                 <div className="px-6 py-6 border-t border-stone-100 bg-white shrink-0">
+                    <div className="flex justify-between items-end mb-4">
+                        <span className="font-bold text-stone-400 text-[10px] uppercase tracking-widest">Total Amount</span>
+                        <span className="text-3xl font-medium font-mono tracking-tighter text-stone-800">${subtotal}</span>
+                    </div>
+                    <button disabled={cart.length === 0} onClick={() => setIsCheckout(true)} className="w-full bg-stone-900 text-white py-4 rounded-[1rem] font-bold text-[15px] hover:bg-black disabled:opacity-40 transition-all flex items-center justify-center gap-2 shadow-lg shadow-stone-900/10">
+                        確認結帳 <ChevronRight size={18}/>
+                    </button>
+                 </div>
+              </aside>
+            </>
+          )}
+
+          {/* --- 庫存管理 --- */}
+          {view === 'inventory' && (
+            <div className="flex-1 p-10 overflow-y-auto bg-stone-50">
+               <div className="max-w-5xl mx-auto space-y-6">
+                  <div className="flex justify-between items-end mb-8">
+                     <div>
+                        <h2 className="text-2xl font-bold tracking-tight">庫存實時監控</h2>
+                        <p className="text-[10px] font-semibold text-stone-400 uppercase tracking-widest mt-1">Real-time Inventory Status</p>
+                     </div>
+                     <button onClick={() => setInventory(INITIAL_INVENTORY)} className="text-xs font-bold text-teal-600 hover:bg-teal-50 px-4 py-2 rounded-lg transition-colors">一鍵補滿</button>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5">
+                     {Object.entries(inventory).map(([key, val]) => (
+                       <div key={key} className="bg-white p-6 rounded-2xl border border-stone-200/60 shadow-sm flex flex-col justify-between h-32">
+                          <div className="flex justify-between items-start">
+                             <p className="text-xs font-bold text-stone-500">{key}</p>
+                             <div className={`w-8 h-8 rounded-full flex items-center justify-center ${val < 1000 ? 'bg-red-50 text-red-500' : 'bg-teal-50 text-teal-500'}`}>{val < 1000 ? <AlertCircle size={16}/> : <CheckCircle size={16}/>}</div>
+                          </div>
+                          <p className="text-3xl font-medium font-mono text-stone-800 mt-2">{val}<span className="text-[10px] font-sans font-bold ml-1 text-stone-400 uppercase">{key.includes('乳') || key.includes('糖') ? 'ml' : 'g'}</span></p>
+                       </div>
+                     ))}
+                  </div>
+               </div>
+            </div>
+          )}
+
+          {/* --- 人事考勤 --- */}
+          {view === 'attendance' && (
+            <div className="flex-1 p-10 overflow-y-auto bg-stone-50">
+               <div className="max-w-3xl mx-auto">
+                  <div className="flex justify-between items-end mb-8">
+                      <div>
+                          <h2 className="text-2xl font-bold tracking-tight">考勤紀錄</h2>
+                          <p className="text-[10px] font-semibold text-stone-400 tracking-widest uppercase mt-1">Employee Time Logs</p>
+                      </div>
+                      <button onClick={() => handleClockAction('in')} className="bg-teal-800 text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-md hover:bg-teal-900 transition-colors">打卡上班</button>
+                  </div>
+                  <div className="bg-white rounded-2xl border border-stone-200/60 overflow-hidden shadow-sm">
+                     {attendance.map((log, idx) => (
+                       <div key={idx} className="p-5 border-b border-stone-100 flex justify-between items-center hover:bg-stone-50 transition-colors">
+                          <span className="font-bold text-sm text-stone-700">{log.name}</span>
+                          <span className={`px-3 py-1 rounded-md text-[10px] font-bold ${log.type === '上班簽到' ? 'bg-teal-50 text-teal-700 border border-teal-100' : 'bg-red-50 text-red-700 border border-red-100'}`}>{log.type}</span>
+                          <span className="font-mono text-stone-400 font-medium text-xs">{log.time}</span>
+                       </div>
+                     ))}
+                     {attendance.length === 0 && <div className="p-12 text-center text-stone-400 font-semibold text-sm">今日尚無考勤紀錄</div>}
+                  </div>
+               </div>
+            </div>
+          )}
+          
+          {/* --- 營運報表 --- */}
+          {view === 'analytics' && (
+            <div className="flex-1 p-10 overflow-y-auto bg-stone-50">
+              <div className="max-w-4xl mx-auto space-y-8">
+                <div>
+                    <h2 className="text-2xl font-bold tracking-tight">今日營運報告</h2>
+                    <p className="text-[10px] font-semibold text-stone-400 tracking-widest uppercase mt-1">Daily Business Analytics</p>
+                </div>
+                <div className="grid grid-cols-3 gap-5">
+                  <div className="bg-white p-8 rounded-2xl border border-stone-200/60 shadow-sm">
+                    <p className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">總營業額</p>
+                    <h4 className="text-4xl font-medium font-mono text-teal-700 mt-2">${orders.reduce((s, o) => s + o.total, 0)}</h4>
+                  </div>
+                  <div className="bg-white p-8 rounded-2xl border border-stone-200/60 shadow-sm">
+                    <p className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">訂單總數</p>
+                    <h4 className="text-4xl font-medium font-mono mt-2 text-stone-800">{orders.length}</h4>
+                  </div>
+                  <div className="bg-white p-8 rounded-2xl border border-stone-200/60 shadow-sm">
+                    <p className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">平均客單價</p>
+                    <h4 className="text-4xl font-medium font-mono mt-2 text-stone-800">${orders.length ? Math.round(orders.reduce((s, o) => s + o.total, 0) / orders.length) : 0}</h4>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+          
+          {/* --- 外送大廳 --- */}
+          {view === 'delivery' && (
+            <div className="flex-1 p-10 bg-stone-50 overflow-y-auto">
+              <div className="max-w-5xl mx-auto space-y-8">
+                <div className="flex justify-between items-end mb-4">
+                   <div>
+                       <h2 className="text-2xl font-bold tracking-tight">外送接單大廳</h2>
+                       <p className="text-[10px] font-semibold text-stone-400 tracking-widest uppercase mt-1">Delivery Platform Hub</p>
+                   </div>
+                   <div className="flex gap-2">
+                      <span className="px-3 py-1 bg-white rounded-lg border border-stone-200 text-[10px] font-bold text-stone-500">UberEats: {deliveryOrders.filter(o => o.platform === 'UberEats').length}</span>
+                   </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {deliveryOrders.map(order => (
+                    <div key={order.id} className="bg-white rounded-2xl p-6 shadow-sm border border-teal-500/30 relative">
+                      <div className="absolute top-0 right-0 px-4 py-1 bg-teal-500 text-white font-bold text-[9px] rounded-bl-xl tracking-wider">NEW</div>
+                      <div className="flex items-center gap-4 mb-5">
+                        <div className="w-12 h-12 flex items-center justify-center rounded-xl bg-green-50 text-green-600">
+                          <Smartphone size={20}/>
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-sm text-stone-800">{order.platform} <span className="font-mono text-stone-400">#{order.id}</span></h4>
+                          <p className="text-[10px] font-semibold text-stone-400 mt-0.5">{order.time}</p>
+                        </div>
+                      </div>
+                      <div className="space-y-2 mb-6 p-4 bg-stone-50 rounded-xl border border-stone-100">
+                        {order.items.map((it, idx) => (
+                          <div key={idx} className="flex justify-between text-xs font-bold text-stone-600">
+                            <span>{it.name} <span className="text-stone-400 ml-1">x{it.qty}</span></span>
+                            <span className="font-mono text-stone-400">PAID</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="flex items-center justify-between">
+                         <div>
+                            <p className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">總計</p>
+                            <p className="text-xl font-medium font-mono text-teal-700">${order.total}</p>
+                         </div>
+                         <button 
+                            onClick={() => {
+                                setOrders([{...order, type: order.platform}, ...orders]);
+                                setDeliveryOrders(deliveryOrders.filter(o => o.id !== order.id));
+                            }} 
+                            className="px-6 py-2.5 bg-stone-900 text-white rounded-xl text-xs font-bold hover:bg-black transition-all shadow-md active:scale-95"
+                         >
+                            確認接單
+                         </button>
+                      </div>
+                    </div>
+                  ))}
+                  {deliveryOrders.length === 0 && (
+                    <div className="col-span-full py-24 text-center bg-white rounded-2xl border border-stone-200 border-dashed">
+                       <p className="text-stone-400 font-bold text-sm tracking-widest uppercase">目前沒有待接訂單</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+        </div>
+      </main>
+
+      {/* --- 結帳與發票載具彈窗 (優化質感) --- */}
+      {isCheckout && (
+        <div className="fixed inset-0 bg-stone-900/60 backdrop-blur-sm z-[200] flex items-center justify-center p-6">
+          <div className="bg-white rounded-[2rem] w-full max-w-4xl overflow-hidden shadow-2xl flex flex-col md:flex-row h-[560px] animate-in zoom-in-95 duration-200 border border-white/20">
+             
+             {/* 結帳明細左側黑底 */}
+             <div className="bg-stone-900 md:w-[320px] p-10 text-white flex flex-col shrink-0">
+                <h3 className="font-bold text-lg mb-8 flex items-center gap-2 text-stone-100"><Receipt size={18}/> 訂單確認</h3>
+                <div className="space-y-4 mb-8 flex-1 overflow-y-auto scrollbar-hide pr-2">
+                   {cart.map(i => <div key={i.cartId} className="text-xs text-stone-400 flex justify-between font-medium"><span>{i.name} <span className="ml-1 text-[10px]">x{i.qty}</span></span><span className="font-mono text-stone-300">${i.unitPrice*i.qty}</span></div>)}
+                </div>
+                <div className="mt-auto border-t border-stone-800 pt-6">
+                   <p className="text-[10px] font-bold text-stone-500 tracking-widest uppercase">總計金額</p>
+                   <p className="text-4xl font-medium text-teal-400 font-mono mt-1">${subtotal}</p>
+                </div>
+             </div>
+
+             {/* 支付與載具右側 */}
+             <div className="flex-1 p-10 overflow-y-auto flex flex-col bg-white">
+                <div className="flex justify-between items-center mb-8">
+                   <h3 className="text-2xl font-bold text-stone-800 tracking-tight">支付作業</h3>
+                   <button onClick={() => setIsCheckout(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-stone-100 text-stone-400 hover:text-stone-700 transition-colors"><X size={18}/></button>
+                </div>
+                
+                <div className="space-y-8 flex-1">
+                   <section>
+                      <label className="text-[10px] font-bold text-stone-400 uppercase mb-3 block tracking-widest">1. 選擇支付方式</label>
+                      <div className="grid grid-cols-2 gap-3">
+                         {PAYMENTS.map(p => (
+                           <button key={p.id} onClick={() => setSelectedPayment(p.id)} className={`flex items-center gap-3 p-4 rounded-xl border transition-all ${selectedPayment === p.id ? 'border-teal-500 bg-teal-50 text-teal-800 shadow-[0_2px_10px_rgba(20,184,166,0.15)]' : 'border-stone-200 text-stone-500 hover:bg-stone-50'}`}>
+                              {p.icon} <span className="font-bold text-[13px]">{p.name}</span>
+                           </button>
+                         ))}
+                      </div>
+                   </section>
+
+                   <section>
+                      <label className="text-[10px] font-bold text-stone-400 uppercase mb-3 block tracking-widest">2. 載具與發票</label>
+                      <div className="flex gap-2 mb-3">
+                         {['paper', 'carrier', 'taxId'].map(type => (
+                           <button key={type} onClick={() => setInvoiceType(type)} className={`px-5 py-2.5 rounded-lg text-[11px] font-bold transition-all border ${invoiceType === type ? 'bg-stone-800 text-white border-stone-800 shadow-md' : 'text-stone-500 border-stone-200 hover:bg-stone-50'}`}>
+                              {type === 'paper' ? '紙本發票' : type === 'carrier' ? '手機載具' : '統一編號'}
+                           </button>
+                         ))}
+                      </div>
+                      {invoiceType !== 'paper' && (
+                        <div className="flex items-center bg-stone-50 border border-stone-200 rounded-xl p-3 gap-3 animate-in fade-in duration-200">
+                           <QrCode className="text-stone-400" size={18}/>
+                           <input 
+                              className="bg-transparent border-none w-full font-mono font-bold text-sm placeholder:text-stone-300 outline-none text-stone-700" 
+                              placeholder={invoiceType === 'carrier' ? "/ ABC1234 (請輸入載具)" : "請輸入 8 位數統編"} 
+                              value={invoiceValue}
+                              onChange={e => setInvoiceValue(e.target.value)}
+                           />
+                        </div>
+                      )}
+                   </section>
+                </div>
+                <div className="mt-6 shrink-0">
+                    <button onClick={handleCompleteOrder} className="w-full bg-teal-800 text-white py-4 rounded-xl font-bold text-lg hover:bg-teal-900 active:scale-[0.98] transition-all shadow-lg shadow-teal-900/20">
+                       確認收款
+                    </button>
+                </div>
+             </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default App;
